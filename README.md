@@ -1,4 +1,4 @@
-# DYRE
+# VIRE
 Implementation of VIRE (Vector In-field REconfigurable solution for reliability enhancement on Vector Processors)
 
 # Publications
