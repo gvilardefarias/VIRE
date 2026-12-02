@@ -44,6 +44,8 @@ module spatz_vfu
   `ifdef DYRE
     input  logic                           [N_DYRE-1:0] replace_dyre_i,
     input  logic [N_DYRE-1:0][$clog2(N_FPU/N_DYRE)-1:0] s_replace_dyre_i,
+
+    output logic                                        dyre_fault_det_o,
   `endif
     // FPU side channel
     output status_t          fpu_status_o
@@ -1070,7 +1072,6 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
   ////////////
 
 `ifdef DYRE
-  logic                            dyre_fault_det;
   logic                [N_FPU-1:0] dyre_busy;
   logic [$clog2(N_FPU/N_DYRE)-1:0] dyre_s;
 
@@ -1282,7 +1283,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
 
 
 
-`ifdef GL
+`ifdef GL_FPU
       fpnew_top #(
 `else
       fpnew_top #(
@@ -1365,7 +1366,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
 
 `ifdef DYRE
   for (genvar dyre_idx = 0; unsigned'(dyre_idx) < N_DYRE; dyre_idx++) begin : gen_dyre
-`ifdef GL
+`ifdef GL_FPU
       fpnew_top #(
 `else
       fpnew_top #(
@@ -1428,7 +1429,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
     .replace_i  (replace_dyre_i  ),
     .s_replace_i(s_replace_dyre_i),
 
-    .fault_det_o(dyre_fault_det  ),
+    .fault_det_o(dyre_fault_det_o  ),
     .data_o     (dyre_data_o     )
   );
 
@@ -1446,7 +1447,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
   );
 
   assert property (@(posedge clk_i) disable iff (!rst_ni)
-                    ~dyre_fault_det
+                    ~dyre_fault_det_o
                   )
           else 
             $fatal("DYRE fault detected in the FPU replication.");

@@ -22,7 +22,7 @@ module comparator #(
     input  logic                        [NUM_REP-1:0] replace_i,  // Indicates that the spare module is replacing a faulty module
     input  logic [NUM_REP-1:0][$clog2(REP_RATIO)-1:0] s_replace_i,  // Select signal for the spare module
 
-    output logic                        [NUM_REP-1:0] fault_det_o,    // Fault detection
+    output logic                                      fault_det_o,    // Fault detection
     output DATA_TYPE                 [NUM_INPUTS-1:0] data_o  // Output data. With reconfiguration when a spare module is used, the output data will be the one from the spare module
 );
     logic [NUM_REP-1:0] cmp_o;    // Comparator result
