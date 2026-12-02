@@ -12,8 +12,8 @@ module spatz_vfu
   import spatz_pkg::*;
   import rvv_pkg::*;
   import cf_math_pkg::idx_width;
-`ifdef DYRE
-  import spatz_dyre_pkg::*;
+`ifdef VIRE
+  import spatz_vire_pkg::*;
 `endif
   import fpnew_pkg::*; #(
     /// FPU configuration.
@@ -41,11 +41,11 @@ module spatz_vfu
     output logic       [2:0] vrf_re_o,
     input  vrf_data_t  [2:0] vrf_rdata_i,
     input  logic       [2:0] vrf_rvalid_i,
-  `ifdef DYRE
-    input  logic                           [N_DYRE-1:0] replace_dyre_i,
-    input  logic [N_DYRE-1:0][$clog2(N_FPU/N_DYRE)-1:0] s_replace_dyre_i,
+  `ifdef VIRE
+    input  logic                           [N_VIRE-1:0] replace_vire_i,
+    input  logic [N_VIRE-1:0][$clog2(N_FPU/N_VIRE)-1:0] s_replace_vire_i,
 
-    output logic                                        dyre_fault_det_o,
+    output logic                                        vire_fault_det_o,
   `endif
     // FPU side channel
     output status_t          fpu_status_o
@@ -1071,16 +1071,16 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
   //  FPUs  //
   ////////////
 
-`ifdef DYRE
-  logic                [N_FPU-1:0] dyre_busy;
-  logic [$clog2(N_FPU/N_DYRE)-1:0] dyre_s;
+`ifdef VIRE
+  logic                [N_FPU-1:0] vire_busy;
+  logic [$clog2(N_FPU/N_VIRE)-1:0] vire_s;
 
   fpu_input_t   [N_FPU-1:0] fpu_input;
-  fpu_input_t  [N_DYRE-1:0] dyre_input;
+  fpu_input_t  [N_VIRE-1:0] vire_input;
 
   fpu_output_t  [N_FPU-1:0] fpu_output;
-  fpu_output_t  [N_FPU-1:0] dyre_data_o;
-  fpu_output_t [N_DYRE-1:0] dyre_output;
+  fpu_output_t  [N_FPU-1:0] vire_data_o;
+  fpu_output_t [N_VIRE-1:0] vire_output;
 `endif
 
   if (FPU) begin: gen_fpu
@@ -1310,7 +1310,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
         .simd_mask_i   ('1                                                     ),
         .rnd_mode_i    (rm_q                                                   ),
         .out_ready_i   (result_ready                                           ),
-`ifdef DYRE
+`ifdef VIRE
         .busy_o        (fpu_output[fpu].busy_o                                 ),
         .in_ready_o    (fpu_output[fpu].in_ready_o                             ),
         .result_o      (fpu_output[fpu].result_o                               ),
@@ -1327,7 +1327,7 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
 `endif
       );
 
-`ifdef DYRE
+`ifdef VIRE
       assign fpu_input[fpu].hart_id_i      = {hart_id_i[31-$clog2(N_FPU):0], fpu[$clog2(N_FPU)-1:0]};
       assign fpu_input[fpu].operands_i     = {fpu_operand3_q, fpu_operand2_q, fpu_operand1_q};
       assign fpu_input[fpu].in_valid_i     = fpu_in_valid_q;
@@ -1341,14 +1341,14 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
       assign fpu_input[fpu].rnd_mode_i     = rm_q;
       assign fpu_input[fpu].out_ready_i    = result_ready;
 
-      assign fpu_in_ready_d               = dyre_data_o[fpu].in_ready_o;
-      assign fpu_busy_d[fpu]              = dyre_data_o[fpu].busy_o;
-      assign fpu_result[fpu*ELEN +: ELEN] = dyre_data_o[fpu].result_o;
-      assign fpu_status_d[fpu]            = dyre_data_o[fpu].status_o;
-      assign tag                          = dyre_data_o[fpu].tag_o;
-      assign int_fpu_result_valid         = dyre_data_o[fpu].out_valid_o;
+      assign fpu_in_ready_d               = vire_data_o[fpu].in_ready_o;
+      assign fpu_busy_d[fpu]              = vire_data_o[fpu].busy_o;
+      assign fpu_result[fpu*ELEN +: ELEN] = vire_data_o[fpu].result_o;
+      assign fpu_status_d[fpu]            = vire_data_o[fpu].status_o;
+      assign tag                          = vire_data_o[fpu].tag_o;
+      assign int_fpu_result_valid         = vire_data_o[fpu].out_valid_o;
 
-      assign dyre_busy[fpu] = fpu_busy_d[fpu];
+      assign vire_busy[fpu] = fpu_busy_d[fpu];
 `endif
 
       if (fpu == 0) begin: gen_fpu_tag
@@ -1364,8 +1364,8 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
     assign fpu_status_o     = '0;
   end: gen_no_fpu
 
-`ifdef DYRE
-  for (genvar dyre_idx = 0; unsigned'(dyre_idx) < N_DYRE; dyre_idx++) begin : gen_dyre
+`ifdef VIRE
+  for (genvar vire_idx = 0; unsigned'(vire_idx) < N_VIRE; vire_idx++) begin : gen_vire
 `ifdef GL_FPU
       fpnew_top #(
 `else
@@ -1375,82 +1375,82 @@ assign vfcmp_result_accepted = (spatz_req.op == VFCMP) && &(result_valid | ~pend
         .TagType                    (vfu_tag_t             ),
         .StochasticRndImplementation(fpnew_pkg::DEFAULT_RSR)
 `endif
-      ) i_fpu_dyre (
+      ) i_fpu_vire (
         .clk_i         (clk_i                              ),
         .rst_ni        (rst_ni                             ),
-        .hart_id_i     (dyre_input[dyre_idx].hart_id_i     ),
+        .hart_id_i     (vire_input[vire_idx].hart_id_i     ),
         .flush_i       (1'b0                               ),
-        .busy_o        (dyre_output[dyre_idx].busy_o       ),
-        .operands_i    (dyre_input[dyre_idx].operands_i    ),
-        .in_valid_i    (dyre_input[dyre_idx].in_valid_i    ),
-        .in_ready_o    (dyre_output[dyre_idx].in_ready_o   ),
-        .op_i          (dyre_input[dyre_idx].op_i          ),
-        .src_fmt_i     (dyre_input[dyre_idx].src_fmt_i     ),
-        .dst_fmt_i     (dyre_input[dyre_idx].dst_fmt_i     ),
-        .int_fmt_i     (dyre_input[dyre_idx].int_fmt_i     ),
-        .vectorial_op_i(dyre_input[dyre_idx].vectorial_op_i),
-        .op_mod_i      (dyre_input[dyre_idx].op_mod_i      ),
-        .tag_i         (dyre_input[dyre_idx].tag_i         ),
+        .busy_o        (vire_output[vire_idx].busy_o       ),
+        .operands_i    (vire_input[vire_idx].operands_i    ),
+        .in_valid_i    (vire_input[vire_idx].in_valid_i    ),
+        .in_ready_o    (vire_output[vire_idx].in_ready_o   ),
+        .op_i          (vire_input[vire_idx].op_i          ),
+        .src_fmt_i     (vire_input[vire_idx].src_fmt_i     ),
+        .dst_fmt_i     (vire_input[vire_idx].dst_fmt_i     ),
+        .int_fmt_i     (vire_input[vire_idx].int_fmt_i     ),
+        .vectorial_op_i(vire_input[vire_idx].vectorial_op_i),
+        .op_mod_i      (vire_input[vire_idx].op_mod_i      ),
+        .tag_i         (vire_input[vire_idx].tag_i         ),
         .simd_mask_i   ('1                                 ),
-        .rnd_mode_i    (dyre_input[dyre_idx].rnd_mode_i    ),
-        .result_o      (dyre_output[dyre_idx].result_o     ),
-        .out_valid_o   (dyre_output[dyre_idx].out_valid_o  ),
-        .out_ready_i   (dyre_input[dyre_idx].out_ready_i   ),
-        .status_o      (dyre_output[dyre_idx].status_o     ),
-        .tag_o         (dyre_output[dyre_idx].tag_o        )
+        .rnd_mode_i    (vire_input[vire_idx].rnd_mode_i    ),
+        .result_o      (vire_output[vire_idx].result_o     ),
+        .out_valid_o   (vire_output[vire_idx].out_valid_o  ),
+        .out_ready_i   (vire_input[vire_idx].out_ready_i   ),
+        .status_o      (vire_output[vire_idx].status_o     ),
+        .tag_o         (vire_output[vire_idx].tag_o        )
       );
-  end : gen_dyre
+  end : gen_vire
 
   crossbar #(
     .DATA_TYPE  (fpu_input_t),
     .NUM_INPUTS (N_FPU),
-    .NUM_OUTPUTS(N_DYRE)
+    .NUM_OUTPUTS(N_VIRE)
   ) i_crossbar (
     .data_i     (fpu_input       ),
-    .s_i        (dyre_s          ),
-    .replace_i  (replace_dyre_i  ),
+    .s_i        (vire_s          ),
+    .replace_i  (replace_vire_i  ),
 
-    .s_replace_i(s_replace_dyre_i),
+    .s_replace_i(s_replace_vire_i),
 
-    .data_o     (dyre_input      )
+    .data_o     (vire_input      )
   );
 
   comparator #(
     .DATA_TYPE  (fpu_output_t),
     .NUM_INPUTS (N_FPU),
-    .NUM_REP    (N_DYRE)
+    .NUM_REP    (N_VIRE)
   ) i_comparator (
     .clk_i      (clk_i           ),
     .rst_ni     (rst_ni          ),
     .ref_i      (fpu_output      ),
-    .data_i     (dyre_output     ),
-    .s_i        (dyre_s          ),
+    .data_i     (vire_output     ),
+    .s_i        (vire_s          ),
 
-    .replace_i  (replace_dyre_i  ),
-    .s_replace_i(s_replace_dyre_i),
+    .replace_i  (replace_vire_i  ),
+    .s_replace_i(s_replace_vire_i),
 
-    .fault_det_o(dyre_fault_det_o  ),
-    .data_o     (dyre_data_o     )
+    .fault_det_o(vire_fault_det_o  ),
+    .data_o     (vire_data_o     )
   );
 
-  DYRE_controller #(
+  VIRE_controller #(
     .NUM_INPUTS (N_FPU),
-    .NUM_REP    (N_DYRE)
-  ) i_dyre_controller (
+    .NUM_REP    (N_VIRE)
+  ) i_vire_controller (
     .clk_i    (clk_i         ),
     .rst_ni   (rst_ni        ),
-    .busy_i   (dyre_busy     ),
+    .busy_i   (vire_busy     ),
 
-    .replace_i(replace_dyre_i),
+    .replace_i(replace_vire_i),
 
-    .s_o      (dyre_s        )
+    .s_o      (vire_s        )
   );
 
   assert property (@(posedge clk_i) disable iff (!rst_ni)
-                    ~dyre_fault_det_o
+                    ~vire_fault_det_o
                   )
           else 
-            $fatal("DYRE fault detected in the FPU replication.");
+            $fatal("VIRE fault detected in the FPU replication.");
 `endif
 
 endmodule : spatz_vfu

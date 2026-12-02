@@ -7,7 +7,7 @@
 // The controller module drives the select signal
 // TODO: maybe put the replace logic here and pass already final s value for each spare unit
 
-module DYRE_controller #(
+module VIRE_controller #(
     parameter unsigned NUM_INPUTS    = 2,
     parameter unsigned NUM_REP       = 1,     // Should be less or equal to NUM_INPUTS/2
     parameter unsigned COUNTER_WIDTH = 3,

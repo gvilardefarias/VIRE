@@ -1,10 +1,10 @@
-package spatz_dyre_pkg;
+package spatz_vire_pkg;
     import spatz_pkg::*;
     import rvv_pkg::*;
     import fpnew_pkg::*;
     import zoix_pkg::*;
 
-    localparam int unsigned N_DYRE = 2;   // Amount of replications for DYRE
+    localparam int unsigned N_VIRE = 2;   // Amount of replications for VIRE
 
     typedef struct packed {
         logic [31:0]                         hart_id_i;
@@ -30,4 +30,4 @@ package spatz_dyre_pkg;
         logic                         out_valid_o;
     } fpu_output_t;
 
-endpackage : spatz_dyre_pkg
+endpackage : spatz_vire_pkg

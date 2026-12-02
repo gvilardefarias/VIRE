@@ -1,5 +1,5 @@
 # DYRE
-Implementation of DYRE (DYnamic REconfgurable structure for in-feld detection and mitigation of faults)
+Implementation of VIRE (Vector In-field REconfigurable solution for reliability enhancement on Vector Processors)
 
 # Publications
 This implementation was based on:
